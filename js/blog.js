@@ -2,19 +2,19 @@ const blogloader = document.querySelector("#blogloader");
 const blogStatus = document.querySelector("#blog-status");
 
 function formatteerDatum(datum) {
-  return new Intl.DateTimeFormat("nl-NL", {
-    day: "2-digit", month: "long", year: "numeric"
-  }).format(new Date(`${datum}T00:00:00`));
+  return new Intl.DateTimeFormat("nl-NL", { day: "2-digit", month: "long", year: "numeric" })
+    .format(new Date(`${datum}T00:00:00`));
 }
 
 async function laadBlogposts() {
   try {
     const response = await fetch(`${window.PORTFOLIO_API_URL}/api/blogposts`);
     if (!response.ok) throw new Error(`API gaf status ${response.status}`);
-
     const blogposts = await response.json();
+
     blogloader.replaceChildren();
     if (!blogposts.length) {
+      blogStatus.hidden = false;
       blogStatus.textContent = "Er zijn nog geen blogposts geplaatst.";
       return;
     }
@@ -35,7 +35,8 @@ async function laadBlogposts() {
     blogStatus.hidden = true;
   } catch (error) {
     console.error("Blogposts laden mislukt:", error);
-    blogStatus.textContent = "Blogposts kunnen niet worden geladen. Controleer de API-URL in js/config.js.";
+    blogStatus.hidden = false;
+    blogStatus.textContent = "Blogposts kunnen niet worden geladen. Start de API en controleer js/config.js.";
   }
 }
 

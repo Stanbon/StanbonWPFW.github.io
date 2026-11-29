@@ -10,30 +10,17 @@
 <body>
   <header>
     <p class="logo">BLOG</p>
-    <nav>
-      <a href="index.html">Home</a>
-      <a href="projecten.html">Portfolio</a>
-      <a class="active" href="blog.html">Blog</a>
-      <a href="contact.html">Contact</a>
+    <nav aria-label="Hoofdnavigatie">
+      <a href="index.html">Home</a><a href="projecten.html">Portfolio</a>
+      <a class="active" aria-current="page" href="blog.html">Blog</a><a href="contact.html">Contact</a>
     </nav>
   </header>
-
   <main>
-    <section class="pagina-titel">
-      <h1>Mijn blog</h1>
-      <p>Hier schrijf ik over projecten en wat ik leer tijdens HBO-ICT.</p>
-    </section>
-
+    <section class="pagina-titel"><h1>Mijn blog</h1><p>Hier schrijf ik over projecten en wat ik leer tijdens HBO-ICT.</p></section>
     <p id="blog-status" role="status">Blogposts worden geladen...</p>
-    <section id="blogloader" class="blog-overzicht"></section>
+    <section id="blogloader" class="blog-overzicht" aria-live="polite"></section>
   </main>
-
-  <footer>
-    <p>© 2026 Stan Bongaerts</p>
-    <p>24104256@student.hhs.nl</p>
-  </footer>
-
-  <script src="js/config.js"></script>
-  <script src="js/blog.js"></script>
+  <footer><p>© 2026 Stan Bongaerts</p><p>24104256@student.hhs.nl</p></footer>
+  <script src="js/config.js"></script><script src="js/blog.js"></script>
 </body>
 </html>

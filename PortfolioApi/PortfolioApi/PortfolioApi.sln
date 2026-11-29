@@ -4,7 +4,7 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PortfolioApi", "PortfolioApi.csproj", "{A971B1E6-8D6A-4F77-8B11-4D1820CF2F10}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PortfolioApi.Tests", "PortfolioApi.Tests\PortfolioApi.Tests.csproj", "{F8C13F4A-5FAD-49A9-A42A-8B93E91F22DE}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PortfolioApi.Tests", "..\PortfolioApi.Tests\PortfolioApi.Tests.csproj", "{F8C13F4A-5FAD-49A9-A42A-8B93E91F22DE}"
 EndProject
 Global
     GlobalSection(SolutionConfigurationPlatforms) = preSolution

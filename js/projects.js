@@ -4,16 +4,9 @@ const sorteerKeuze = document.querySelector("#sorteer-keuze");
 const sorteerRichting = document.querySelector("#sorteer-richting");
 let projecten = [];
 
-function escapeHtml(value) {
-  const element = document.createElement("div");
-  element.textContent = value ?? "";
-  return element.innerHTML;
-}
-
 function formatteerDatum(datum) {
-  return new Intl.DateTimeFormat("nl-NL", {
-    year: "numeric", month: "long", day: "numeric"
-  }).format(new Date(`${datum}T00:00:00`));
+  return new Intl.DateTimeFormat("nl-NL", { year: "numeric", month: "long", day: "numeric" })
+    .format(new Date(`${datum}T00:00:00`));
 }
 
 function toonProjecten() {
@@ -37,13 +30,15 @@ function toonProjecten() {
     const afbeelding = document.createElement("img");
     afbeelding.src = project.afbeeldingUrl;
     afbeelding.alt = project.afbeeldingAlt;
+    afbeelding.addEventListener("error", () => { afbeelding.hidden = true; });
+
     const inhoud = document.createElement("div");
     const titel = document.createElement("h2");
     titel.textContent = project.titel;
     const beschrijving = document.createElement("p");
     beschrijving.textContent = project.beschrijving;
     const gegevens = document.createElement("p");
-    gegevens.textContent = `Datum: ${formatteerDatum(project.datum)} · Zelfvoldoening: ${project.zelfvoldoening}/5`;
+    gegevens.textContent = `Categorie: ${project.categorie} · Datum: ${formatteerDatum(project.datum)} · Zelfvoldoening: ${project.zelfvoldoening}/5`;
     inhoud.append(titel, beschrijving, gegevens);
     artikel.append(afbeelding, inhoud);
     projectloader.append(artikel);
@@ -55,11 +50,12 @@ async function laadProjecten() {
     const response = await fetch(`${window.PORTFOLIO_API_URL}/api/projects`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     projecten = await response.json();
-    projectStatus.textContent = "";
+    projectStatus.hidden = true;
     toonProjecten();
   } catch (error) {
     console.error("Projecten laden mislukt:", error);
-    projectStatus.textContent = "Projecten kunnen niet worden geladen. Controleer de API-URL in js/config.js.";
+    projectStatus.hidden = false;
+    projectStatus.textContent = "Projecten kunnen niet worden geladen. Start de API en controleer js/config.js.";
   }
 }
 

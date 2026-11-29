@@ -10,44 +10,23 @@
 <body>
   <header>
     <p class="logo">PORTFOLIO</p>
-    <nav>
-      <a href="index.html">Home</a>
-      <a class="active" href="projecten.html">Portfolio</a>
-      <a href="blog.html">Blog</a>
-      <a href="contact.html">Contact</a>
+    <nav aria-label="Hoofdnavigatie">
+      <a href="index.html">Home</a><a class="active" aria-current="page" href="projecten.html">Portfolio</a>
+      <a href="blog.html">Blog</a><a href="contact.html">Contact</a>
     </nav>
   </header>
-
   <main>
-    <section class="pagina-titel">
-      <h1>Mijn projecten</h1>
-      <p>Hier staan projecten die ik tijdens mijn opleiding heb gemaakt.</p>
-    </section>
-
+    <section class="pagina-titel"><h1>Mijn projecten</h1><p>Hier staan projecten die ik tijdens mijn opleiding heb gemaakt.</p></section>
     <section class="sorteer-opties" aria-label="Projecten sorteren">
       <label for="sorteer-keuze">Sorteer op</label>
-      <select id="sorteer-keuze">
-        <option value="datum">Datum</option>
-        <option value="zelfvoldoening">Zelfvoldoening</option>
-      </select>
-
+      <select id="sorteer-keuze"><option value="datum">Datum</option><option value="zelfvoldoening">Zelfvoldoening</option></select>
       <label for="sorteer-richting">Volgorde</label>
-      <select id="sorteer-richting">
-        <option value="oplopend">Oplopend</option>
-        <option value="aflopend">Aflopend</option>
-      </select>
+      <select id="sorteer-richting"><option value="oplopend">Oplopend</option><option value="aflopend">Aflopend</option></select>
     </section>
-
     <p id="project-status" role="status">Projecten worden geladen...</p>
-    <section id="projectloader"></section>
+    <section id="projectloader" aria-live="polite"></section>
   </main>
-
-  <footer>
-    <p>© 2026 Stan Bongaerts</p>
-    <p>24104256@student.hhs.nl</p>
-  </footer>
-
-  <script src="js/config.js"></script>
-  <script src="js/projects.js"></script>
+  <footer><p>© 2026 Stan Bongaerts</p><p>24104256@student.hhs.nl</p></footer>
+  <script src="js/config.js"></script><script src="js/projects.js"></script>
 </body>
 </html>
