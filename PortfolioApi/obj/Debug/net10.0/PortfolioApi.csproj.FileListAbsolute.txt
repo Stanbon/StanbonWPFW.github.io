@@ -6,6 +6,7 @@ C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\PortfolioApi.runtimec
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\PortfolioApi.dll
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\PortfolioApi.pdb
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\Humanizer.dll
+C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\Microsoft.AspNetCore.Identity.EntityFrameworkCore.dll
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\Microsoft.Build.dll
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\Microsoft.Build.Framework.dll
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\Microsoft.Build.Tasks.Core.dll
@@ -25,6 +26,8 @@ C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\Microsoft.NET.StringT
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\Microsoft.OpenApi.dll
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\Mono.TextTemplating.dll
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\Newtonsoft.Json.dll
+C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\Npgsql.dll
+C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\Npgsql.EntityFrameworkCore.PostgreSQL.dll
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\Swashbuckle.AspNetCore.Swagger.dll
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\Swashbuckle.AspNetCore.SwaggerGen.dll
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\Swashbuckle.AspNetCore.SwaggerUI.dll
@@ -131,5 +134,3 @@ C:\Users\24104256\SEM3-WPFW\PortfolioApi\obj\Debug\net10.0\refint\PortfolioApi.d
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\obj\Debug\net10.0\PortfolioApi.pdb
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\obj\Debug\net10.0\PortfolioApi.genruntimeconfig.cache
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\obj\Debug\net10.0\ref\PortfolioApi.dll
-C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\Npgsql.dll
-C:\Users\24104256\SEM3-WPFW\PortfolioApi\bin\Debug\net10.0\Npgsql.EntityFrameworkCore.PostgreSQL.dll
