@@ -25,7 +25,7 @@ public class CreateProjectDto
 
     public DateOnly Datum { get; init; }
 
-    // Accepteert relatieve paden zoals "images/wavelength.jpg" én volledige https-URL's.
+    
     [Required, StringLength(500)]
     public string AfbeeldingUrl { get; init; } = string.Empty;
 

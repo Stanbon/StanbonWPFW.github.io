@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "S9AGX9z9YVo=",
+  "dgSpecHash": "q1R5S5LvQRM=",
   "success": true,
-  "projectFilePath": "C:\\Users\\24104256\\SEM3-WPFW\\PortfolioApi\\portfolioapi.tests\\PortfolioApi.Tests.csproj",
+  "projectFilePath": "C:\\Users\\24104256\\SEM3-WPFW\\PortfolioApi\\PortfolioApi.Tests\\PortfolioApi.Tests.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\24104256\\.nuget\\packages\\castle.core\\5.2.1\\castle.core.5.2.1.nupkg.sha512",
     "C:\\Users\\24104256\\.nuget\\packages\\coverlet.collector\\6.0.2\\coverlet.collector.6.0.2.nupkg.sha512",

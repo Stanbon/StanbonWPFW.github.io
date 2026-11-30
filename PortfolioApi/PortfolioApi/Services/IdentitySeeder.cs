@@ -18,7 +18,7 @@ public static class IdentitySeeder
                 await roleManager.CreateAsync(new IdentityRole(role));
         }
 
-        // An admin is created only when both values are explicitly configured.
+        
         var email = configuration["SeedAdmin:Email"];
         var password = configuration["SeedAdmin:Password"];
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
