@@ -32,7 +32,7 @@ public class ProjectsControllerTests
     [InlineData(false)]
     public async Task GetById_ReturnsExpectedStatus(bool exists)
     {
-        // Arrange
+        //Arrange
         var service = new Mock<IProjectService>();
         service.Setup(x => x.GetByIdAsync(42)).ReturnsAsync(exists ? ProjectResponse(42) : null);
         var controller = new ProjectsController(service.Object);
