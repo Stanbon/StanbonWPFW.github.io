@@ -119,3 +119,6 @@ C:\Users\24104256\SEM3-WPFW\PortfolioApi\portfolioapi.tests\obj\Debug\net10.0\re
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\portfolioapi.tests\obj\Debug\net10.0\PortfolioApi.Tests.pdb
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\portfolioapi.tests\obj\Debug\net10.0\PortfolioApi.Tests.genruntimeconfig.cache
 C:\Users\24104256\SEM3-WPFW\PortfolioApi\portfolioapi.tests\obj\Debug\net10.0\ref\PortfolioApi.Tests.dll
+C:\Users\24104256\SEM3-WPFW\PortfolioApi\PortfolioApi.Tests\bin\Debug\net10.0\System.Formats.Asn1.dll
+C:\Users\24104256\SEM3-WPFW\PortfolioApi\PortfolioApi.Tests\bin\Debug\net10.0\System.Security.Cryptography.Pkcs.dll
+C:\Users\24104256\SEM3-WPFW\PortfolioApi\PortfolioApi.Tests\bin\Debug\net10.0\runtimes\win\lib\net10.0\System.Security.Cryptography.Pkcs.dll

@@ -420,6 +420,33 @@
           }
         }
       },
+      "System.Formats.Asn1/11.0.0-rc.3.26522.148": {
+        "runtime": {
+          "lib/net10.0/System.Formats.Asn1.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.26.52348"
+          }
+        }
+      },
+      "System.Security.Cryptography.Pkcs/11.0.0-rc.3.26522.148": {
+        "dependencies": {
+          "System.Formats.Asn1": "11.0.0-rc.3.26522.148"
+        },
+        "runtime": {
+          "lib/net10.0/System.Security.Cryptography.Pkcs.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.26.52348"
+          }
+        },
+        "runtimeTargets": {
+          "runtimes/win/lib/net10.0/System.Security.Cryptography.Pkcs.dll": {
+            "rid": "win",
+            "assetType": "runtime",
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.26.52348"
+          }
+        }
+      },
       "xunit/2.9.3": {
         "dependencies": {
           "xunit.assert": "2.9.3",
@@ -474,7 +501,8 @@
         "dependencies": {
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "10.0.0",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
-          "Swashbuckle.AspNetCore": "7.3.1"
+          "Swashbuckle.AspNetCore": "7.3.1",
+          "System.Security.Cryptography.Pkcs": "11.0.0-rc.3.26522.148"
         },
         "runtime": {
           "PortfolioApi.dll": {
@@ -623,6 +651,20 @@
       "sha512": "sha512-hs6C+lmNEzipOA1WPQpIaGvvoXjUbnoevbv6l7o9ZQE8SNF8ggjOmK6NB6cYdMcEvk0uBeKl4Qq/BnRt5MFVqg==",
       "path": "swashbuckle.aspnetcore.swaggerui/7.3.1",
       "hashPath": "swashbuckle.aspnetcore.swaggerui.7.3.1.nupkg.sha512"
+    },
+    "System.Formats.Asn1/11.0.0-rc.3.26522.148": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-SxJ7GPXxZKL1dAgSf6ZFcDzOlaqz4M0LWmegWu+Pk1ySuUC2dhE5AolGtO3FlTC3n4/Wv/Jm7Q9Lo/KFIuVRQQ==",
+      "path": "system.formats.asn1/11.0.0-rc.3.26522.148",
+      "hashPath": "system.formats.asn1.11.0.0-rc.3.26522.148.nupkg.sha512"
+    },
+    "System.Security.Cryptography.Pkcs/11.0.0-rc.3.26522.148": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-Mmqd+1oF2NmFujPHjKq2CLPsy0io2aaeUxVTZ3IiiujIu5KnlgMhYhCuZ0gbJsC2fBnRc7yewBGF8Wu7YeyTLw==",
+      "path": "system.security.cryptography.pkcs/11.0.0-rc.3.26522.148",
+      "hashPath": "system.security.cryptography.pkcs.11.0.0-rc.3.26522.148.nupkg.sha512"
     },
     "xunit/2.9.3": {
       "type": "package",

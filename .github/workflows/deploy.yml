@@ -1,0 +1,78 @@
+name: Test, build and publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: portfolio-production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Backend tests
+        run: dotnet test PortfolioApi/PortfolioApi/PortfolioApi.sln -c Release
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ReactApp/package-lock.json
+      - name: Frontend production build
+        working-directory: ReactApp
+        run: |
+          npm ci
+          npm run build
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      ACR_NAME: ${{ vars.ACR_NAME }}
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      API_APP: ${{ vars.API_CONTAINER_APP }}
+      FRONTEND_APP: ${{ vars.FRONTEND_CONTAINER_APP }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Azure configuration
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          test -n "$AZURE_CLIENT_ID" && test -n "$AZURE_TENANT_ID" && test -n "$AZURE_SUBSCRIPTION_ID"
+          test -n "$ACR_NAME" && test -n "$RESOURCE_GROUP" && test -n "$API_APP" && test -n "$FRONTEND_APP"
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Build and push both images
+        run: |
+          az acr login --name "$ACR_NAME"
+          REGISTRY="$(az acr show -n "$ACR_NAME" --query loginServer -o tsv)"
+          API_IMAGE="$REGISTRY/portfolio-api:${GITHUB_SHA}"
+          WEB_IMAGE="$REGISTRY/portfolio-web:${GITHUB_SHA}"
+          docker build -f PortfolioApi/PortfolioApi/Dockerfile -t "$API_IMAGE" .
+          docker build -f ReactApp/Dockerfile -t "$WEB_IMAGE" ReactApp
+          docker push "$API_IMAGE"
+          docker push "$WEB_IMAGE"
+          echo "API_IMAGE=$API_IMAGE" >> "$GITHUB_ENV"
+          echo "WEB_IMAGE=$WEB_IMAGE" >> "$GITHUB_ENV"
+      - name: Deploy backend, then frontend
+        run: |
+          az containerapp update -g "$RESOURCE_GROUP" -n "$API_APP" --image "$API_IMAGE" -o none
+          az containerapp update -g "$RESOURCE_GROUP" -n "$FRONTEND_APP" --image "$WEB_IMAGE" -o none
+          FQDN="$(az containerapp show -g "$RESOURCE_GROUP" -n "$FRONTEND_APP" --query properties.configuration.ingress.fqdn -o tsv)"
+          echo "Published at https://$FQDN" >> "$GITHUB_STEP_SUMMARY"
