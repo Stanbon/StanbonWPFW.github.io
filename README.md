@@ -1,6 +1,6 @@
 # Portfolio frontend
 
-This static frontend loads public projects and blog posts from `PortfolioApi`.
+This static frontend loads public projects and blog posts from `PortfolioApi`
 
 1. Start the API over HTTPS.
 2. Check that `js/config.js` contains the HTTPS API origin printed by `dotnet run`.
