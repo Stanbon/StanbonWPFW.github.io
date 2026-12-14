@@ -18,7 +18,7 @@ services:
       context: .
       dockerfile: PortfolioApi/PortfolioApi/Dockerfile
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__PortfolioDatabase: Host=db;Port=5432;Database=portfolio_db;Username=portfolio;Password=${POSTGRES_PASSWORD}
       SeedAdmin__Email: ${SEED_ADMIN_EMAIL:-}
       SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:-}
