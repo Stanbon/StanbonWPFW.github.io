@@ -1,4 +1,4 @@
-name: Test, build and publish
+name: Test and deploy to Azure Container Apps
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: portfolio-production
@@ -27,34 +28,50 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: ReactApp/package-lock.json
-      - name: Frontend production build
+      - name: Frontend tests and production build
         working-directory: ReactApp
         run: |
           npm ci
+          npm test
           npm run build
+      - name: Build container images
+        run: |
+          docker build -f PortfolioApi/PortfolioApi/Dockerfile -t portfolio-api:ci .
+          docker build -t portfolio-web:ci ./ReactApp
 
   deploy:
     needs: verify
-    # Register a Linux GitHub Actions self-hosted runner on the Docker host.
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     environment: production
     steps:
       - uses: actions/checkout@v4
-      - name: Validate deployment configuration
+      - name: Sign in to Azure with GitHub OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy to Azure Container Apps
         env:
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
+          ACR_NAME: ${{ vars.ACR_NAME }}
+          CONTAINERAPPS_ENVIRONMENT: ${{ vars.CONTAINERAPPS_ENVIRONMENT }}
+          API_CONTAINER_APP: ${{ vars.API_CONTAINER_APP }}
+          FRONTEND_CONTAINER_APP: ${{ vars.FRONTEND_CONTAINER_APP }}
+          DATABASE_CONNECTION_STRING: ${{ secrets.DATABASE_CONNECTION_STRING }}
           SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
-        run: |
-          test -n "$POSTGRES_PASSWORD"
-          docker compose version
-          docker info
-      - name: Deploy with Docker Compose
+          IMAGE_TAG: ${{ github.sha }}
+        run: bash scripts/provision-azure.sh
+      - name: Verify deployed frontend and API health
         env:
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-          SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
-          SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          FRONTEND_CONTAINER_APP: ${{ vars.FRONTEND_CONTAINER_APP }}
+          API_CONTAINER_APP: ${{ vars.API_CONTAINER_APP }}
         run: |
-          docker compose config -q
-          docker compose up --pull always --build -d
-          docker compose ps
+          frontend_fqdn="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$FRONTEND_CONTAINER_APP" --query properties.configuration.ingress.fqdn -o tsv)"
+          api_fqdn="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$API_CONTAINER_APP" --query properties.configuration.ingress.fqdn -o tsv)"
+          curl --fail --retry 12 --retry-delay 10 "https://$frontend_fqdn/"
+          curl --fail --retry 12 --retry-delay 10 "https://$api_fqdn/api/health"
+          echo "Application URL: https://$frontend_fqdn"

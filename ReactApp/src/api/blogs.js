@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api } from "./client.js";
 
 const path = "/api/blogposts";
 

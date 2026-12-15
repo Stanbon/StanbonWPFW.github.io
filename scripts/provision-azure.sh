@@ -1,62 +1,77 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${AZURE_RESOURCE_GROUP:?}"
-: "${AZURE_LOCATION:?}"
-: "${ACR_NAME:?}"
-: "${CONTAINERAPPS_ENVIRONMENT:?}"
-: "${API_CONTAINER_APP:?}"
-: "${FRONTEND_CONTAINER_APP:?}"
-: "${DATABASE_CONNECTION_STRING:?}"
+: "${AZURE_RESOURCE_GROUP:?Set GitHub variable AZURE_RESOURCE_GROUP}"
+: "${AZURE_LOCATION:?Set GitHub variable AZURE_LOCATION}"
+: "${ACR_NAME:?Set GitHub variable ACR_NAME (globally unique, lowercase)}"
+: "${CONTAINERAPPS_ENVIRONMENT:?Set GitHub variable CONTAINERAPPS_ENVIRONMENT}"
+: "${API_CONTAINER_APP:?Set GitHub variable API_CONTAINER_APP}"
+: "${FRONTEND_CONTAINER_APP:?Set GitHub variable FRONTEND_CONTAINER_APP}"
+: "${DATABASE_CONNECTION_STRING:?Set GitHub secret DATABASE_CONNECTION_STRING}"
+: "${IMAGE_TAG:?Set IMAGE_TAG to the commit SHA}"
 
-az group create -n "$AZURE_RESOURCE_GROUP" -l "$AZURE_LOCATION" -o none
-az acr show -n "$ACR_NAME" -g "$AZURE_RESOURCE_GROUP" -o none ||
-  az acr create -n "$ACR_NAME" -g "$AZURE_RESOURCE_GROUP" --sku Basic -o none
-az containerapp env show -g "$AZURE_RESOURCE_GROUP" -n "$CONTAINERAPPS_ENVIRONMENT" -o none ||
-  az containerapp env create -g "$AZURE_RESOURCE_GROUP" -n "$CONTAINERAPPS_ENVIRONMENT" -l "$AZURE_LOCATION" -o none
+az group create --name "$AZURE_RESOURCE_GROUP" --location "$AZURE_LOCATION" --output none
+az provider register --namespace Microsoft.App --wait
+az provider register --namespace Microsoft.OperationalInsights --wait
+az provider register --namespace Microsoft.ContainerRegistry --wait
 
-REGISTRY="$(az acr show -n "$ACR_NAME" --query loginServer -o tsv)"
-REGISTRY_ID="$(az acr show -n "$ACR_NAME" --query id -o tsv)"
-az acr build -r "$ACR_NAME" -f PortfolioApi/PortfolioApi/Dockerfile -t portfolio-api:initial . -o none
-az acr build -r "$ACR_NAME" -f ReactApp/Dockerfile -t portfolio-web:initial ReactApp -o none
-
-# Bootstrap met een publiek image zodat de managed identity bestaat voor AcrPull.
-az containerapp create -g "$AZURE_RESOURCE_GROUP" -n "$API_CONTAINER_APP" \
-  --environment "$CONTAINERAPPS_ENVIRONMENT" --image nginx:1.27-alpine \
-  --ingress external --target-port 80 --system-assigned -o none
-API_PRINCIPAL="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$API_CONTAINER_APP" --query identity.principalId -o tsv)"
-az role assignment create --assignee-object-id "$API_PRINCIPAL" --assignee-principal-type ServicePrincipal \
-  --scope "$REGISTRY_ID" --role AcrPull -o none
-az containerapp registry set -g "$AZURE_RESOURCE_GROUP" -n "$API_CONTAINER_APP" \
-  --server "$REGISTRY" --identity system -o none
-az containerapp secret set -g "$AZURE_RESOURCE_GROUP" -n "$API_CONTAINER_APP" \
-  --secrets "db-connection=$DATABASE_CONNECTION_STRING" -o none
-az containerapp update -g "$AZURE_RESOURCE_GROUP" -n "$API_CONTAINER_APP" \
-  --set-env-vars 'ASPNETCORE_ENVIRONMENT=Production' 'ASPNETCORE_URLS=http://+:8080' \
-  'ConnectionStrings__PortfolioDatabase=secretref:db-connection' -o none
-if [[ -n "${SEED_ADMIN_EMAIL:-}" && -n "${SEED_ADMIN_PASSWORD:-}" ]]; then
-  az containerapp secret set -g "$AZURE_RESOURCE_GROUP" -n "$API_CONTAINER_APP" \
-    --secrets "admin-password=$SEED_ADMIN_PASSWORD" -o none
-  az containerapp update -g "$AZURE_RESOURCE_GROUP" -n "$API_CONTAINER_APP" \
-    --set-env-vars "SeedAdmin__Email=$SEED_ADMIN_EMAIL" \
-    'SeedAdmin__Password=secretref:admin-password' -o none
+if ! az acr show --name "$ACR_NAME" --resource-group "$AZURE_RESOURCE_GROUP" --output none 2>/dev/null; then
+  az acr create --name "$ACR_NAME" --resource-group "$AZURE_RESOURCE_GROUP" --sku Basic --admin-enabled false --output none
 fi
-az containerapp ingress update -g "$AZURE_RESOURCE_GROUP" -n "$API_CONTAINER_APP" --target-port 8080 -o none
-az containerapp update -g "$AZURE_RESOURCE_GROUP" -n "$API_CONTAINER_APP" \
-  --image "$REGISTRY/portfolio-api:initial" -o none
-API_FQDN="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$API_CONTAINER_APP" --query properties.configuration.ingress.fqdn -o tsv)"
+if ! az containerapp env show --name "$CONTAINERAPPS_ENVIRONMENT" --resource-group "$AZURE_RESOURCE_GROUP" --output none 2>/dev/null; then
+  az containerapp env create --name "$CONTAINERAPPS_ENVIRONMENT" --resource-group "$AZURE_RESOURCE_GROUP" --location "$AZURE_LOCATION" --output none
+fi
 
-az containerapp create -g "$AZURE_RESOURCE_GROUP" -n "$FRONTEND_CONTAINER_APP" \
-  --environment "$CONTAINERAPPS_ENVIRONMENT" --image nginx:1.27-alpine \
-  --ingress external --target-port 80 --system-assigned -o none
-WEB_PRINCIPAL="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$FRONTEND_CONTAINER_APP" --query identity.principalId -o tsv)"
-az role assignment create --assignee-object-id "$WEB_PRINCIPAL" --assignee-principal-type ServicePrincipal \
-  --scope "$REGISTRY_ID" --role AcrPull -o none
-az containerapp registry set -g "$AZURE_RESOURCE_GROUP" -n "$FRONTEND_CONTAINER_APP" \
-  --server "$REGISTRY" --identity system -o none
-az containerapp update -g "$AZURE_RESOURCE_GROUP" -n "$FRONTEND_CONTAINER_APP" \
-  --set-env-vars "BACKEND_ORIGIN=https://$API_FQDN" "BACKEND_HOST=$API_FQDN" -o none
-az containerapp update -g "$AZURE_RESOURCE_GROUP" -n "$FRONTEND_CONTAINER_APP" \
-  --image "$REGISTRY/portfolio-web:initial" -o none
-WEB_FQDN="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$FRONTEND_CONTAINER_APP" --query properties.configuration.ingress.fqdn -o tsv)"
+REGISTRY="$(az acr show --name "$ACR_NAME" --resource-group "$AZURE_RESOURCE_GROUP" --query loginServer --output tsv)"
+REGISTRY_ID="$(az acr show --name "$ACR_NAME" --resource-group "$AZURE_RESOURCE_GROUP" --query id --output tsv)"
+API_IMAGE="$REGISTRY/portfolio-api:$IMAGE_TAG"
+WEB_IMAGE="$REGISTRY/portfolio-web:$IMAGE_TAG"
+az acr build --registry "$ACR_NAME" --file PortfolioApi/PortfolioApi/Dockerfile --image "portfolio-api:$IMAGE_TAG" .
+az acr build --registry "$ACR_NAME" --file ReactApp/Dockerfile --image "portfolio-web:$IMAGE_TAG" ReactApp
+
+# Create apps with a bootstrap image first so their managed identities can receive AcrPull.
+if ! az containerapp show --name "$API_CONTAINER_APP" --resource-group "$AZURE_RESOURCE_GROUP" --output none 2>/dev/null; then
+  az containerapp create --name "$API_CONTAINER_APP" --resource-group "$AZURE_RESOURCE_GROUP" \
+    --environment "$CONTAINERAPPS_ENVIRONMENT" --image mcr.microsoft.com/azuredocs/containerapps-helloworld:latest \
+    --ingress external --target-port 80 --system-assigned --min-replicas 1 --output none
+fi
+if ! az containerapp show --name "$FRONTEND_CONTAINER_APP" --resource-group "$AZURE_RESOURCE_GROUP" --output none 2>/dev/null; then
+  az containerapp create --name "$FRONTEND_CONTAINER_APP" --resource-group "$AZURE_RESOURCE_GROUP" \
+    --environment "$CONTAINERAPPS_ENVIRONMENT" --image nginx:alpine --ingress external --target-port 80 \
+    --system-assigned --min-replicas 1 --output none
+fi
+
+configure_acr_identity() {
+  local app="$1"
+  local principal
+  principal="$(az containerapp show --name "$app" --resource-group "$AZURE_RESOURCE_GROUP" --query identity.principalId --output tsv)"
+  if ! az role assignment list --assignee "$principal" --scope "$REGISTRY_ID" --query "[?roleDefinitionName=='AcrPull'] | length(@)" --output tsv | grep -q '^1$'; then
+    az role assignment create --assignee-object-id "$principal" --assignee-principal-type ServicePrincipal \
+      --scope "$REGISTRY_ID" --role AcrPull --output none
+  fi
+  az containerapp registry set --name "$app" --resource-group "$AZURE_RESOURCE_GROUP" \
+    --server "$REGISTRY" --identity system --output none
+}
+configure_acr_identity "$API_CONTAINER_APP"
+configure_acr_identity "$FRONTEND_CONTAINER_APP"
+
+# Store sensitive connection values as Container Apps secrets, never image build arguments.
+az containerapp secret set --name "$API_CONTAINER_APP" --resource-group "$AZURE_RESOURCE_GROUP" \
+  --secrets "db-connection=$DATABASE_CONNECTION_STRING" --output none
+API_ENV=("ASPNETCORE_ENVIRONMENT=Production" "ASPNETCORE_URLS=http://+:8080" \
+  "ConnectionStrings__PortfolioDatabase=secretref:db-connection")
+if [[ -n "${SEED_ADMIN_EMAIL:-}" && -n "${SEED_ADMIN_PASSWORD:-}" ]]; then
+  az containerapp secret set --name "$API_CONTAINER_APP" --resource-group "$AZURE_RESOURCE_GROUP" \
+    --secrets "admin-password=$SEED_ADMIN_PASSWORD" --output none
+  API_ENV+=("SeedAdmin__Email=$SEED_ADMIN_EMAIL" "SeedAdmin__Password=secretref:admin-password")
+fi
+az containerapp ingress update --name "$API_CONTAINER_APP" --resource-group "$AZURE_RESOURCE_GROUP" --target-port 8080 --output none
+az containerapp update --name "$API_CONTAINER_APP" --resource-group "$AZURE_RESOURCE_GROUP" \
+  --image "$API_IMAGE" --set-env-vars "${API_ENV[@]}" --min-replicas 1 --output none
+
+API_FQDN="$(az containerapp show --name "$API_CONTAINER_APP" --resource-group "$AZURE_RESOURCE_GROUP" --query properties.configuration.ingress.fqdn --output tsv)"
+az containerapp update --name "$FRONTEND_CONTAINER_APP" --resource-group "$AZURE_RESOURCE_GROUP" \
+  --image "$WEB_IMAGE" --set-env-vars "BACKEND_ORIGIN=https://$API_FQDN" "BACKEND_HOST=$API_FQDN" \
+  --min-replicas 1 --output none
+WEB_FQDN="$(az containerapp show --name "$FRONTEND_CONTAINER_APP" --resource-group "$AZURE_RESOURCE_GROUP" --query properties.configuration.ingress.fqdn --output tsv)"
 printf 'Frontend: https://%s\nBackend: https://%s\n' "$WEB_FQDN" "$API_FQDN"
