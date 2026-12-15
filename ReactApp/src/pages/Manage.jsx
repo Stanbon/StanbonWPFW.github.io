@@ -1,51 +1,52 @@
-import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { api, errorMessage } from "../api/client";
-import { formatDate } from "./Projects";
+import { errorMessage } from "../api/client";
+import { getProjects, deleteProject } from "../api/projects";
+import { getBlogs, deleteBlog } from "../api/blogs";
+import ManageList from "../components/ManageList";
 
 export default function Manage() {
   const [items, setItems] = useState({ projecten: [], blogposts: [] });
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-
-  async function reload() {
-    const [projects, blogs] = await Promise.all([api.get("/api/projects"), api.get("/api/blogposts")]);
-    setItems({ projecten: projects, blogposts: blogs });
-  }
+  const [deleting, setDeleting] = useState(null);
 
   useEffect(() => {
-    reload().catch((err) => setError(errorMessage(err))).finally(() => setLoading(false));
+    const controller = new AbortController();
+    Promise.all([getProjects({ signal: controller.signal }), getBlogs({ signal: controller.signal })])
+      .then(([projecten, blogposts]) => setItems({ projecten, blogposts }))
+      .catch((err) => { if (err.name !== "AbortError") setError(errorMessage(err)); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, []);
 
-  async function remove(type, item) {
-    if (!window.confirm(`"${item.titel}" definitief verwijderen?`)) return;
+  async function remove(kind, item) {
+    if (deleting || !window.confirm(`"${item.titel}" definitief verwijderen?`)) return;
+    setDeleting({ kind, id: item.id });
     setError("");
     setMessage("");
     try {
-      await api.mutate(`/api/${type === "projecten" ? "projects" : "blogposts"}/${item.id}`, "DELETE");
-      await reload();
+      await (kind === "projecten" ? deleteProject(item.id) : deleteBlog(item.id));
+      setItems((previous) => ({
+        ...previous,
+        [kind]: previous[kind].filter((entry) => entry.id !== item.id)
+      }));
       setMessage(`${item.titel} is verwijderd.`);
-    } catch (err) { setError(errorMessage(err)); }
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setDeleting(null);
+    }
   }
 
   return <section className="beheer">
     <h1>Inhoud beheren</h1>
     {error && <p className="error" role="alert">{error}</p>}
     {message && <p role="status">{message}</p>}
-    {loading ? <p role="status">Gegevens worden geladen...</p> : ["projecten", "blogposts"].map((type) => <section key={type}>
-      <h2>{type === "projecten" ? "Projecten" : "Blogposts"}</h2>
-      <Link className="knop" to={`/beheer/${type}/nieuw`}>Nieuwe {type === "projecten" ? "project" : "blogpost"}</Link>
-      {!items[type].length && <p>Nog geen {type}.</p>}
-      <ul className="beheer-lijst">
-        {items[type].map((item) => <li key={item.id}>
-          <span>{item.titel} · {formatDate(type === "projecten" ? item.datum : item.publicatiedatum)}</span>
-          <span className="actions">
-            <Link to={`/beheer/${type}/${item.id}`}>Bewerken</Link>
-            <button type="button" onClick={() => remove(type, item)}>Verwijderen</button>
-          </span>
-        </li>)}
-      </ul>
-    </section>)}
+    {loading ? <p role="status">Gegevens worden geladen...</p> : ["projecten", "blogposts"].map((kind) =>
+      <ManageList key={kind} kind={kind} items={items[kind]}
+        onDelete={(item) => remove(kind, item)}
+        busyId={deleting?.kind === kind ? deleting.id : null} />
+    )}
   </section>;
 }

@@ -1,8 +1,9 @@
 import { imageUrl } from "../api/image";
 import { Link, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { api, errorMessage } from "../api/client";
-import { formatDate } from "./Projects";
+import { errorMessage } from "../api/client";
+import { getProject } from "../api/projects";
+import { formatDate } from "../utils/formatDate";
 import { useAuth } from "../AuthContext";
 import Status from "../components/Status";
 
@@ -17,7 +18,7 @@ export default function ProjectDetail() {
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    api.get(`/api/projects/${id}`, { signal: controller.signal })
+    getProject(id, { signal: controller.signal })
       .then(setProject)
       .catch((err) => { if (err.name !== "AbortError") setError(err.status === 404 ? "Project niet gevonden (404)." : errorMessage(err)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });

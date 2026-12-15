@@ -1,13 +1,10 @@
 import { imageUrl } from "../api/image";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { api, errorMessage } from "../api/client";
+import { errorMessage } from "../api/client";
+import { getProjects } from "../api/projects";
+import { formatDate } from "../utils/formatDate";
 import Status from "../components/Status";
-
-export function formatDate(date) {
-  return date ? new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", year: "numeric" })
-    .format(new Date(`${date}T00:00:00`)) : "Geen datum";
-}
 
 export default function Projects() {
   const [projects, setProjects] = useState([]);
@@ -17,7 +14,7 @@ export default function Projects() {
   const [direction, setDirection] = useState("aflopend");
   useEffect(() => {
     const controller = new AbortController();
-    api.get("/api/projects", { signal: controller.signal })
+    getProjects({ signal: controller.signal })
       .then(setProjects)
       .catch((err) => { if (err.name !== "AbortError") setError(errorMessage(err)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
