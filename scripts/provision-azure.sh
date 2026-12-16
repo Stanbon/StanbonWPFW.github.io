@@ -19,8 +19,28 @@ if ! az acr show --name "$ACR_NAME" --resource-group "$AZURE_RESOURCE_GROUP" --o
   az acr create --name "$ACR_NAME" --resource-group "$AZURE_RESOURCE_GROUP" --sku Basic --admin-enabled false --output none
 fi
 if ! az containerapp env show --name "$CONTAINERAPPS_ENVIRONMENT" --resource-group "$AZURE_RESOURCE_GROUP" --output none 2>/dev/null; then
+  echo "Creating Container Apps environment $CONTAINERAPPS_ENVIRONMENT in $AZURE_RESOURCE_GROUP"
   az containerapp env create --name "$CONTAINERAPPS_ENVIRONMENT" --resource-group "$AZURE_RESOURCE_GROUP" --location "$AZURE_LOCATION" --output none
 fi
+
+# Do not create apps until the managed environment is fully provisioned.
+ENV_STATE=""
+for attempt in {1..30}; do
+  if ENV_STATE="$(az containerapp env show --name "$CONTAINERAPPS_ENVIRONMENT" --resource-group "$AZURE_RESOURCE_GROUP" --query properties.provisioningState --output tsv 2>/dev/null)" && [[ "$ENV_STATE" == "Succeeded" ]]; then
+    break
+  fi
+  if [[ "$ENV_STATE" == "Failed" ]]; then
+    echo "Container Apps environment provisioning failed: $CONTAINERAPPS_ENVIRONMENT" >&2
+    exit 1
+  fi
+  echo "Waiting for Container Apps environment provisioning (state: ${ENV_STATE:-not yet available}, attempt $attempt/30)"
+  sleep 10
+done
+if [[ "$ENV_STATE" != "Succeeded" ]]; then
+  echo "Timed out waiting for Container Apps environment $CONTAINERAPPS_ENVIRONMENT; last state: ${ENV_STATE:-not available}" >&2
+  exit 1
+fi
+ENVIRONMENT_ID="$(az containerapp env show --name "$CONTAINERAPPS_ENVIRONMENT" --resource-group "$AZURE_RESOURCE_GROUP" --query id --output tsv)"
 
 REGISTRY="$(az acr show --name "$ACR_NAME" --resource-group "$AZURE_RESOURCE_GROUP" --query loginServer --output tsv)"
 REGISTRY_ID="$(az acr show --name "$ACR_NAME" --resource-group "$AZURE_RESOURCE_GROUP" --query id --output tsv)"
@@ -32,12 +52,12 @@ az acr build --registry "$ACR_NAME" --file ReactApp/Dockerfile --image "portfoli
 # Create apps with a bootstrap image first so their managed identities can receive AcrPull.
 if ! az containerapp show --name "$API_CONTAINER_APP" --resource-group "$AZURE_RESOURCE_GROUP" --output none 2>/dev/null; then
   az containerapp create --name "$API_CONTAINER_APP" --resource-group "$AZURE_RESOURCE_GROUP" \
-    --environment "$CONTAINERAPPS_ENVIRONMENT" --image mcr.microsoft.com/azuredocs/containerapps-helloworld:latest \
+    --environment "$ENVIRONMENT_ID" --image mcr.microsoft.com/azuredocs/containerapps-helloworld:latest \
     --ingress external --target-port 80 --system-assigned --min-replicas 1 --output none
 fi
 if ! az containerapp show --name "$FRONTEND_CONTAINER_APP" --resource-group "$AZURE_RESOURCE_GROUP" --output none 2>/dev/null; then
   az containerapp create --name "$FRONTEND_CONTAINER_APP" --resource-group "$AZURE_RESOURCE_GROUP" \
-    --environment "$CONTAINERAPPS_ENVIRONMENT" --image nginx:alpine --ingress external --target-port 80 \
+    --environment "$ENVIRONMENT_ID" --image nginx:alpine --ingress external --target-port 80 \
     --system-assigned --min-replicas 1 --output none
 fi
 
